@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loom · Cozeeclaw</title>
+<!-- Cozeeclaw's Loom page: one prototype by itself in a browser tab, with Loom's own record button on it.
+     The Loom button in Cozeeclaw's top bar opens it:  /cozeeclaw/loom/?src=<the prototype's address>&name=<its name>
+     It lives in a browser tab, not inside the Mac app, because Loom's recorder only runs in Chrome, Edge and Brave.
+     loom-sdk.js and loom-sdk.css are Loom's recorder (@loomhq/record-sdk 4.14.5) packed into one file with esbuild, unchanged, by tools/get-loom.sh. They are Loom's, under Loom's SDK agreement, so the public copy of Cozeeclaw leaves them out. Nothing else here is built.
+     Her Loom key (the "Public App ID" of her sandbox app, from loom.com/developer-portal) is kept in this browser only, never in a file.
+     The page shows one thing at a time, named by body[data-s]:  setup · loading · ready · busy (Loom's own panel or a recording is up) · error · empty -->
+<link rel="stylesheet" href="loom-sdk.css">
+<style>
+  :root { --ink:#1f2a22; --soft:#5f6b62; --paper:#fffdf8; --line:#1f2a221f; --green:#3f8f5f; --loom:#625df5; --body:"DM Sans",system-ui,sans-serif; --head:"Instrument Sans",system-ui,sans-serif; }
+  @font-face { font-family:"Instrument Sans"; font-weight:400 700; src:url("../fonts/InstrumentSans.ttf") format("truetype"); }
+  @font-face { font-family:"DM Sans"; font-weight:100 1000; src:url("../fonts/DMSans.ttf") format("truetype"); }
+  html, body { height:100%; margin:0; background:#101311; font-family:var(--body); color:var(--ink); }
+  #p { position:fixed; inset:0; width:100%; height:100%; border:0; background:#101311; }
+  button, input { font:inherit; color:inherit; }
+
+  /* the one control on top of the prototype (top middle, clear of the corners prototypes use): it steps aside the moment Loom's own panel opens, so it is never in the video */
+  .rec { all:unset; position:fixed; left:50%; top:14px; transform:translateX(-50%); z-index:5; box-sizing:border-box; height:40px; padding:0 16px 0 14px; display:none; align-items:center; gap:8px; border-radius:999px; cursor:pointer;
+    background:var(--paper); font-weight:600; font-size:13.5px; box-shadow:0 10px 26px -12px #000a, 0 0 0 1px var(--line); }
+  .rec i { width:10px; height:10px; border-radius:50%; background:var(--loom); flex:none; } .rec:hover { filter:brightness(.96); } .rec:focus-visible { outline:2px solid var(--loom); outline-offset:2px; }
+  body[data-s="ready"] .rec, body[data-s="loading"] .rec { display:inline-flex; } body[data-s="loading"] .rec { pointer-events:none; color:var(--soft); } body[data-s="loading"] .rec i { background:var(--soft); }
+
+  /* the link to the finished video */
+  .link { position:fixed; left:50%; top:64px; transform:translateX(-50%); z-index:5; width:max-content; max-width:min(420px, calc(100vw - 32px)); box-sizing:border-box; padding:12px 14px; border-radius:16px; background:var(--paper); box-shadow:0 14px 34px -14px #000b, 0 0 0 1px var(--line); display:none; font-size:13.5px; }
+  body[data-s="ready"] .link.on { display:block; } .link b { display:block; font-weight:600; } .link a { display:block; margin:2px 0 10px; color:var(--soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row { display:flex; gap:8px; align-items:center; } .btn { all:unset; box-sizing:border-box; height:34px; padding:0 14px; border-radius:999px; display:inline-flex; align-items:center; cursor:pointer; font-weight:600; font-size:13.5px; background:var(--green); color:#fff; white-space:nowrap; }
+  .btn.quiet { background:none; color:var(--ink); box-shadow:0 0 0 1px var(--line) inset; } .btn:hover { filter:brightness(.95); } .btn:focus-visible { outline:2px solid var(--loom); outline-offset:2px; }
+
+  /* setting up, and anything that goes wrong: one card in the middle */
+  .veil { position:fixed; inset:0; z-index:6; display:none; place-items:center; background:#101311b8; padding:16px; box-sizing:border-box; }
+  body[data-s="setup"] #setup, body[data-s="error"] #error, body[data-s="empty"] #empty { display:grid; }
+  .card { width:min(440px, 100%); box-sizing:border-box; background:var(--paper); border-radius:22px; padding:26px 26px 24px; box-shadow:0 30px 70px -30px #000; font-size:14.5px; line-height:1.45; }
+  .card h1 { font-family:var(--head); font-weight:600; font-size:24px; line-height:1.15; margin:0 0 8px; } .card p { margin:0 0 14px; color:var(--soft); } .card ol { margin:0 0 16px; padding-left:20px; } .card li { margin:0 0 6px; } .card a { color:var(--green); font-weight:600; }
+  .card input { box-sizing:border-box; flex:1; min-width:0; height:40px; padding:0 14px; border-radius:999px; border:1px solid #1f2a2240; background:#fff; font-size:14px; } .card input:focus { outline:2px solid var(--loom); outline-offset:1px; }
+  .card .btn { height:40px; } .card small { display:block; margin-top:12px; color:var(--soft); font-size:12.5px; }
+</style>
+</head>
+<body data-s="loading">
+<iframe id="p" title="Prototype"></iframe>
+
+<button class="rec" id="rec"><i></i><span id="reclabel">Getting Loom ready…</span></button>
+<div class="link" id="link"><b id="linkhead">Your Loom link</b><a id="linkurl" target="_blank" rel="noopener"></a><div class="row"><button class="btn" id="linkcopy">Copy link</button><button class="btn quiet" id="linkx">Hide</button></div></div>
+
+<div class="veil" id="setup"><form class="card" id="setupform">
+  <h1>Connect Loom, one time</h1>
+  <p>Loom needs a key before it will record from this page. It is free, and you only do this once.</p>
+  <ol>
+    <li>Open <a href="https://www.loom.com/developer-portal" target="_blank" rel="noopener">Loom's developer page</a> and make an app.</li>
+    <li>Loom gives you two. Use the <b>sandbox</b> one: it is the one that works on this Mac.</li>
+    <li>Copy its <b>Public App ID</b> and paste it here.</li>
+  </ol>
+  <div class="row"><input id="keyin" placeholder="Public App ID" autocomplete="off" spellcheck="false" aria-label="Public App ID"><button class="btn" type="submit">Save</button></div>
+  <small>Kept in this browser only.</small>
+</form></div>
+
+<div class="veil" id="error"><div class="card"><h1 id="errhead">Loom did not start</h1><p id="errwhy"></p><div class="row"><button class="btn" id="errkey">Change the key</button><button class="btn quiet" id="erragain">Try again</button></div></div></div>
+<div class="veil" id="empty"><div class="card"><h1>Nothing to record yet</h1><p>Open a prototype in Cozeeclaw and press Loom in its top bar. That opens this page with the prototype in it.</p></div></div>
+
+<script type="module">
+  const $ = id => document.getElementById(id), B = document.body, KEY = 'meadow-loom-app', q = new URLSearchParams(location.search);
+  const show = s => { B.dataset.s = s; };
+  const saved = () => { try { return (localStorage.getItem(KEY) || '').trim(); } catch (e) { return ''; } };
+  const fail = (head, why, canKey) => { $('errhead').textContent = head; $('errwhy').textContent = why; $('errkey').style.display = canKey ? '' : 'none'; show('error'); };
+
+  /* the prototype: only a page this helper serves (/p/<port>/… or /f/<file>…), never an address from somewhere else */
+  let src = ''; try { const u = new URL(q.get('src') || '', location.origin); if (u.origin === location.origin && /^\/(p|f)\//.test(u.pathname)) src = u.pathname + u.search + u.hash; } catch (e) {}
+  const name = (q.get('name') || '').slice(0, 80); if (name) document.title = name + ' · Loom';
+  if (src) $('p').src = src;
+
+  /* the finished video's link */
+  let url = '';
+  const copy = async () => { try { await navigator.clipboard.writeText(url); $('linkhead').textContent = 'Link copied'; return true; } catch (e) { return false; } };
+  const link = (video, head) => { if (!video || !video.sharedUrl) return; url = video.sharedUrl; $('linkurl').textContent = url.replace(/^https?:\/\//, ''); $('linkurl').href = url; $('linkhead').textContent = head; $('link').classList.add('on'); };
+  $('linkcopy').onclick = copy; $('linkx').onclick = () => $('link').classList.remove('on');
+
+  /* Loom itself: loaded only once there is a key */
+  let booting = false, tried = false;
+  async function boot(id) { if (booting) return; booting = true; tried = true; show('loading'); $('reclabel').textContent = 'Getting Loom ready…';
+    const slow = setTimeout(() => { if (B.dataset.s === 'loading') fail('Loom is not answering', 'It may be your connection, or Loom may be having a moment. Try again in a minute.', true); }, 20000);
+    const here = await fetch('./loom-sdk.js', { method: 'HEAD' }).then(r => r.ok, () => false);      /* Loom's recorder is Loom's software and is not shipped with Cozeeclaw: tools/get-loom.sh fetches it once */
+    if (!here) { clearTimeout(slow); booting = false; return fail('Loom is not set up yet', 'Cozeeclaw needs Loom’s recorder, which Loom does not let us share. In Cozeeclaw’s folder run: sh tools/get-loom.sh (or ask any Cozeeclaw chat to set up Loom). Then try again.', false); }
+    try { const { createInstance, isSupported } = await import('./loom-sdk.js'), ok = await isSupported();
+      if (!ok.supported) { clearTimeout(slow); booting = false; return ok.error === 'third-party-cookies-disabled' ? fail('Loom needs cookies here', 'This browser is blocking the cookies Loom uses to know it is you. Allow third-party cookies for this page, then try again.', false) : fail('Open this page in Chrome', 'Loom can only record from Chrome, Edge or Brave. Copy this page\'s address into Chrome.', false); }
+      const loom = await createInstance({ mode: 'standard', publicAppId: id, config: { insertButtonText: 'Copy link' } }), st = loom.status ? loom.status() : { success: true };
+      clearTimeout(slow); booting = false; if (B.dataset.s !== 'loading') return;
+      if (!st.success) return fail('Loom did not accept that key', 'Check that it is the Public App ID of the sandbox app, copied whole.', true);
+      const b = loom.configureButton({ element: $('rec') });
+      b.on('lifecycle-update', s => show(s === 'closed' ? 'ready' : 'busy'));      /* while Loom's panel or a recording is up, this page's own button and link stay out of the picture */
+      b.on('recording-complete', v => link(v, 'Your Loom link (still uploading)')); b.on('upload-complete', v => link(v, 'Your Loom link'));
+      b.on('insert-click', async v => { link(v, 'Your Loom link'); await copy(); });
+      $('reclabel').textContent = 'Record with Loom'; show('ready');
+    } catch (e) { clearTimeout(slow); booting = false; fail('Loom did not start', String(e && e.message || e).slice(0, 200), true); } }
+
+  const start = () => { if (!src) return show('empty'); const id = saved(); if (!id) { show('setup'); setTimeout(() => $('keyin').focus(), 50); return; } boot(id); };
+  $('setupform').onsubmit = e => { e.preventDefault(); const v = $('keyin').value.trim(); if (!v) return $('keyin').focus(); try { localStorage.setItem(KEY, v); } catch (err) {} tried ? location.reload() : boot(v); };      /* a second try starts from a clean page: Loom sets itself up once per page */
+  $('errkey').onclick = () => { $('keyin').value = saved(); show('setup'); setTimeout(() => $('keyin').select(), 50); };
+  $('erragain').onclick = () => location.reload();
+  start();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# your own settings, chats, uploads and logs stay on your Mac
+settings.json
+data/
+logs/
+# Loom's recorder, fetched by tools/get-loom.sh (Loom's software, not ours to share)
+cozeeclaw/loom/loom-sdk.js
+cozeeclaw/loom/loom-sdk.css
+app/build/
+__pycache__/
+*.pyc
+.DS_Store

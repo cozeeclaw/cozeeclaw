@@ -1,0 +1,67 @@
+{
+ "_about": "Two example chats for a new install's welcome tour, ALPHA copy (the Health example: a made-up sample record). The installer copies this to data/first.json once.",
+ "chats": [
+  {
+   "id": "exproto",
+   "title": "Health",
+   "short": "Health",
+   "state": "done",
+   "partial": "",
+   "queue": "[]",
+   "fam": "2026-01-01_health",
+   "ctx": "outputs/2026-01-01_health",
+   "x": -0.72,
+   "z": 5.56,
+   "kind": "mushroom",
+   "shape": 7,
+   "doing": "",
+   "at": 1795700000,
+   "started": 1795700000,
+   "born": 1795700000,
+   "epoch": 1795700000,
+   "msgs": [
+    [
+     1,
+     "Make me a prototype of a personal health record app"
+    ],
+    [
+     0,
+     "Your Health prototype is floating above this mushroom. Click it to open it. It's all made-up sample data, so click anything.\n\nThis chat is its workbench. Here's what Cozeeclaw gives you for working on a prototype:\n\n**Look at it**\n- **Sizes** (the size menu up top): phone, tablet, desktop, or phone and desktop side by side. You can also drag the prototype's edge to any width\n- **Tokens** (press T): click anything to see its colours, fonts and spacing. Hold ⌥ to measure the space between two things\n\n**Change it**\n- **Comment** (press C): click anywhere on the screen and leave a note, like \"make this bigger\". It comes to this chat, and Claude makes the change\n- **Or just ask here:** type what you want below and watch the prototype update\n\n**Try ideas before they go in**\n- **Tests** (up top): sets of options shown side by side, live, before anything changes in the prototype. One is waiting for you: three colours for the main button. Click one to see it big, then **Use this one** to build it in\n- **Now make your own test.** Type \"show me 3 options for the follow-up cards\" below. Claude builds each option as its own live copy, and they open side by side on their own when they're ready. Your new test sits in the Tests menu next to the button colours\n\n**Keep every version**\n- Ask \"make a V2 where Home leads with the follow-ups\". V1 stays as it was, and the version menu (V1, up top) switches between them\n\n**Work with Figma, both ways**\n- **Figma into the prototype:** click the Figma button up top and paste a link to your Figma file. Then switch between the prototype, the Figma design, or both side by side. To make the prototype match a frame, copy it in Figma as a picture (⇧⌘C) and paste it into this chat\n- **The prototype into Figma:** the copy button next to it turns the screen you're on into real Figma layers. Press ⌘V in Figma (this works in the Mac app)\n\nWhen you're done, **←** in the top-left takes you back to the meadow."
+    ]
+   ]
+  },
+  {
+   "id": "exlink",
+   "title": "Ideas for a calmer inbox",
+   "short": "Inbox ideas",
+   "state": "done",
+   "partial": "",
+   "queue": "[]",
+   "x": 1.5,
+   "z": 6.4,
+   "kind": "flower",
+   "shape": 3,
+   "doing": "",
+   "at": 1795700000,
+   "started": 1795700000,
+   "born": 1795700000,
+   "epoch": 1795700000,
+   "msgs": [
+    [
+     1,
+     "Find me a good read on calm design"
+    ],
+    [
+     0,
+     "Here's a good place to start: [Calm technology](https://calmtech.com). Click it and it opens right here, beside this chat (in the Mac app)."
+    ]
+   ]
+  }
+ ],
+ "fams": {
+  "2026-01-01_health": {
+   "name": "Health"
+  }
+ },
+ "arts": []
+}

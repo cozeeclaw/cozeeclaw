@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health · V1</title>
+<link rel="stylesheet" href="app.css">
+<script>/* Tests: ?opt=b or ?opt=c shows that option of the sample set "Main button colour" (_working/tests/button-colour); no ?opt is the version as it is */
+(function () { var c = { b: ['#C8553D', '#9E3F2C'], c: ['#6B4E9B', '#4F3878'] }[new URLSearchParams(location.search).get('opt')];
+  if (c) { document.documentElement.style.setProperty('--teal', c[0]); document.documentElement.style.setProperty('--teal-d', c[1]); } })();</script>
+<style>#chat { display: none !important; }      /* no "Ask anything" chat in this prototype (her call, 1 Dec 2026) */
+.sample-tag { position: fixed; left: 26px; bottom: 26px; z-index: 5; font-size: 12px; font-weight: 600; color: #655C52; background: #EADFCF; padding: 6px 12px; border-radius: 999px; pointer-events: none; }</style>
+</head>
+<body>
+<div id="app">
+  <nav id="side" aria-label="Sections"></nav>
+  <main id="main"></main>
+</div>
+<div id="chat"></div>
+<div id="viewer" hidden></div>
+<div id="dropveil" hidden><div class="dropveil-card"><div id="dropveil-art"></div><strong>Drop it in</strong><span>PDFs, screenshots, photos</span></div></div>
+<input id="picker" type="file" multiple hidden accept=".pdf,image/*">
+<div class="sample-tag">Made-up sample record</div>
+<script src="mock.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

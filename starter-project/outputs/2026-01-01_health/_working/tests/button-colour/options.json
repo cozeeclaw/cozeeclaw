@@ -1,0 +1,11 @@
+{
+ "title": "Main button colour",
+ "topic": "Buttons",
+ "from": "V1",
+ "pick": "a",
+ "options": [
+  {"id": "a", "name": "Deep teal", "note": "Today's colour: calm, and it matches the leaves in the drawings.", "path": "../../../versions/V1/index.html?opt=a#home"},
+  {"id": "b", "name": "Warm coral", "note": "Friendlier and easier to spot, but louder against the pastel cards.", "path": "../../../versions/V1/index.html?opt=b#home"},
+  {"id": "c", "name": "Plum", "note": "Softer than coral and still clearly the main action; closer to the lavender cards.", "path": "../../../versions/V1/index.html?opt=c#home"}
+ ]
+}
