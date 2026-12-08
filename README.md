@@ -41,6 +41,8 @@ The moment you step inside, a little mushroom will be waiting to show you around
 
 Don't have Claude Code yet? Install it with `curl -fsSL https://claude.ai/install.sh | bash`, then type `claude` once to sign in. You'll also need a free [GitHub account](https://github.com/signup).
 
+**Need an update or some help later?** Open Terminal, run `cd ~/.cozeeclaw && claude`, and ask for what you need, like *"Bring in the latest updates"* or *"Something isn't working."*
+
 <a name="what-is-it"></a>
 
 ## 🍄 What is Cozeeclaw?
@@ -64,17 +66,6 @@ If you make something you love, I'd love to see it. It could be a whole new worl
 Your work stays yours. Cozeeclaw runs locally on your Mac, using the same Claude Code you already use in Terminal. If you decide to share something you've made, just make sure you're only sharing what you want others to see, especially if you've been working with private or work-related files.
 
 You can read the full license [here](LICENSE).
-
----
-
-## 💬 Later on, just ask Claude
-
-Open Terminal and run `cd ~/.cozeeclaw && claude` (Codex works too), then say things like:
-
-- *"Help me make Cozeeclaw my own."*
-- *"Save today's work."*
-- *"Bring in the latest Cozeeclaw updates."*
-- *"Something isn't working, can you take a look?"*
 
 ## 🌷 Before you go
 
