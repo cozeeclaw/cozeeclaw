@@ -43,6 +43,8 @@ Don't have Claude Code yet? Install it with `curl -fsSL https://claude.ai/instal
 
 **Need an update or some help later?** Open Terminal, run `cd ~/.cozeeclaw && claude`, and ask for what you need, like *"Bring in the latest updates"* or *"Something isn't working."*
 
+<br>
+
 <a name="what-is-it"></a>
 
 ## 🍄 What is Cozeeclaw?
@@ -55,6 +57,8 @@ I'm sharing Cozeeclaw with you as I imagined it: a whimsical 3D meadow where con
 
 But that's just my interpretation. Yours might look and feel completely different. It could be a futuristic universe, a minimal studio, a simple list, or something entirely unexpected. You can reimagine not only the world itself, but also the tools, interactions, sounds and ways of working within it.
 
+<br>
+
 ## 🌱 Make it your own
 
 Make yourself at home. Follow your curiosity, change whatever you like, and see where it takes you. It's your world now, and you're welcome to keep it all to yourself.
@@ -66,6 +70,8 @@ If you make something you love, I'd love to see it. It could be a whole new worl
 Your work stays yours. Cozeeclaw runs locally on your Mac, using the same Claude Code you already use in Terminal. If you decide to share something you've made, just make sure you're only sharing what you want others to see, especially if you've been working with private or work-related files.
 
 You can read the full license [here](LICENSE).
+
+<br>
 
 ## 🌷 Before you go
 
