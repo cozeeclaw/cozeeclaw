@@ -356,6 +356,9 @@ def chats(pk):
             for c in STATE[pk]['chats']:                      # nothing is running after a restart
                 c.pop('earlier', None)                           # earlier chats are no longer kept or shown (her call, 18 Nov 2026); a copy of the chat files from just before is in data/_before-earlier-chats-cleared-1118
                 c.setdefault('born', time.time())                # when it was planted (chats from before this was recorded count from now)
+                for m in c.get('msgs', []):                      # a questions block saved as raw code inside an older reply (the gap fixed 8 Dec 2026) is taken off; its cards were for a moment that has passed
+                    if m and m[0] == 0 and isinstance(m[1], str) and '```questions' in m[1]:
+                        m[1] = split_questions(m[1])[0]
                 if c.get('fam') and c.get('ver') and not os.path.isdir(os.path.join(vers_dir(os.path.join(PROJECTS[pk], 'outputs', c['fam'])), c['ver'])):
                     c.pop('ver')                               # its version folder was renamed or removed: open the newest instead
                 if c.get('state') == 'working':
@@ -538,6 +541,9 @@ def run(pk, c):
                                 live['pending'].pop(0)
                                 if live['done']:                    # it was given only after the reply had finished, so Claude is now answering it as a new turn in the same session: the finished reply goes into the chat first
                                     if reply.strip():
+                                        reply, early = split_questions(reply)      # its questions become cards like any reply's (8 Dec 2026: a reply finished while her next message waited kept its questions block as raw code)
+                                        if early:
+                                            c['ask'] = early
                                         c['msgs'].append([0, reply, {'secs': int(time.time() - c.get('started', time.time())), 'steps': len(c.get('steps', []))}])
                                     reply, texts, cur = '', [], ''
                                     c.update(partial='', doing='Thinking', steps=[], started=time.time())
