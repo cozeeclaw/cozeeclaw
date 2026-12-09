@@ -480,6 +480,19 @@ def _user_line(text):
     return json.dumps({'type': 'user', 'message': {'role': 'user', 'content': [{'type': 'text', 'text': text}]}}) + '\n'
 
 
+def _shut_if_idle(live, anyway=False):
+    """Background work ended after a reply finished and Claude was not woken to carry on: stop taking messages, so the session can end.
+    anyway: something has been running in the background for half an hour after the reply finished (a preview server, say): stop taking messages all the same, as before."""
+    with LOCK:
+        if not (live['open'] and live['done'] and (anyway or not live['bg'])):
+            return
+        live['open'] = False
+    try:
+        live['proc'].stdin.close()
+    except Exception:
+        pass
+
+
 def run(pk, c):
     """One Claude Code session per chat. Messages sent while it is busy wait in line."""
     env = {k: v for k, v in os.environ.items() if not (k.startswith('CLAUDE_CODE') or k == 'CLAUDECODE')}
@@ -524,7 +537,10 @@ def run(pk, c):
                 # handed over mid-work: Claude Code gives it to Claude at its next step, without stopping what it is doing (see /api/send, "now").
                 # Claude Code repeats each message back when Claude has actually been given it. `live` keeps the ones handed over and not yet given ('pending').
                 # The door closes when the reply is finished (which lets the session end); anything still pending then goes to the front of the line instead, so nothing she sent is lost or answered twice.
-                live = LIVE_IN[c['id']] = {'proc': proc, 'pending': [], 'first': True, 'open': True, 'done': False}
+                # A reply can finish more than once (8 Dec 2026): when Claude starts something in the background (a long command, a helper agent), Claude Code says the
+                # reply is finished, then wakes Claude again when that work ends. 'bg' counts what is still running, and the door stays open until a reply finishes with
+                # nothing left running, so Control+Enter keeps working through all of it (before, the door shut at the first finish and her messages waited till the very end).
+                live = LIVE_IN[c['id']] = {'proc': proc, 'pending': [], 'first': True, 'open': True, 'done': False, 'bg': 0}
                 proc.stdin.write(_user_line(text))
                 proc.stdin.flush()
                 for line in proc.stdout:
@@ -533,6 +549,14 @@ def run(pk, c):
                     except Exception:
                         continue
                     t = ev.get('type')
+                    if t == 'system' and ev.get('subtype') == 'background_tasks_changed':      # the list of things Claude has running in the background
+                        with LOCK:
+                            live['bg'] = len(ev.get('tasks') or [])
+                            if not live['bg'] and live['done'] and live['open']:      # the last of it ended after the reply finished: Claude is woken to carry on; if it is not, the door shuts in a while so the chat still ends
+                                threading.Timer(120, _shut_if_idle, args=(live,)).start()
+                        continue
+                    if t == 'assistant' and live['done'] and live['open']:      # woken again after a finish (background work ended, or one of her messages arrived): it is working again
+                        live['done'] = False
                     if t == 'user' and ev.get('isReplay'):          # Claude has been given one of her messages
                         with LOCK:
                             if live['first']:
@@ -582,12 +606,17 @@ def run(pk, c):
                         reply = ev.get('result') or ''
                         if ev.get('is_error'):
                             err = reply or 'It stopped with an error.'
-                        with LOCK:                              # the reply is finished: no more messages are taken by this session
-                            live['open'], live['done'] = False, True
-                        try:
-                            proc.stdin.close()
-                        except Exception:
-                            pass
+                        with LOCK:                              # the reply is finished: no more messages are taken by this session, unless something it started is still running in the background
+                            live['done'] = True
+                            if not live['bg']:
+                                live['open'] = False
+                            else:
+                                threading.Timer(1800, _shut_if_idle, args=(live, True)).start()
+                        if not live['open']:
+                            try:
+                                proc.stdin.close()
+                            except Exception:
+                                pass
                 proc.wait(timeout=30)
                 if not reply and not texts and not err:
                     err = (proc.stderr.read() or 'It stopped without answering.').strip()[-400:]
