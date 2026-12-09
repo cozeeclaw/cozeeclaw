@@ -8,7 +8,7 @@
   const HAS_WORLD = w => !SETUP.worlds || SETUP.worlds.includes(w);      /* a copy without the ocean or the forest shows no button for them */
   document.querySelectorAll('#tod button[data-w]').forEach(b => { if (!HAS_WORLD(b.dataset.w)) b.remove(); });
   if (!Object.keys(PROJECTS).length) PROJECTS.home = { label: 'Cozeeclaw', full: 'Cozeeclaw', world: 'meadow', dir: '', next: [], greeting: '', briefing: '', families: [], chats: [] };      /* opened without the helper */
-  /* with no project in the address (the Mac app always opens plain /cozeeclaw/), Cozeeclaw opens the project she was last in, in that project's world (her ask, 8 Dec 2026: she closed the app in her ocean project and it reopened in B-roll's meadow) */
+  /* with no project in the address (the Mac app always opens plain /cozeeclaw/), Cozeeclaw opens the project she was last in, in that project's world (her ask, 8 Dec 2026: she closed the app in her ocean project and it reopened in another project's meadow) */
   const q = new URLSearchParams(location.search), LASTP = (() => { try { return localStorage.getItem('cozy-last-project') || ''; } catch (e) { return ''; } })(),
     PK = PROJECTS[q.get('p')] ? q.get('p') : PROJECTS[LASTP] ? LASTP : Object.keys(PROJECTS)[0], D = window.DATA = PROJECTS[PK], F = D.families;
   try { localStorage.setItem('cozy-last-project', PK); } catch (e) {}

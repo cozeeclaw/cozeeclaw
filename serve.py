@@ -727,7 +727,8 @@ def _vkey(v):                                                # newest first = hi
 
 def pretty_slug(slug):
     """A prototype's name, read straight from its folder: calm-inbox -> Calm inbox."""
-    t = ' '.join({'aroll': 'A-roll', 'broll': 'B-roll'}.get(w, w) for w in _re.split(r'[-_]+', slug) if w)
+    words = SETTINGS.get('name_words') if isinstance(SETTINGS.get('name_words'), dict) else {}      # her own spellings for words in folder names (settings.json "name_words", e.g. a made-up word -> its proper casing); private, so no work words sit in the code
+    t = ' '.join(words.get(w, w) for w in _re.split(r'[-_]+', slug) if w)
     return t[:1].upper() + t[1:]
 
 
@@ -1313,7 +1314,8 @@ def api(h, method, path, body):
                 return 400, {'error': 'empty'}
             if c['title'] == 'New chat':
                 name_it(c, text or 'Pictures')
-            c['msgs'].append([1, text, [{'name': f.get('name', ''), 'url': f.get('url', ''), 'kind': f.get('kind', 'file')} for f in files]] if files else [1, text])
+            foc = lambda f: {'focus': [round(float(v), 4) for v in f['focus']]} if isinstance(f.get('focus'), list) and len(f['focus']) == 2 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in f['focus']) else {}      # where a comment's mark sits on its picture, so the chat's small square thumbnail is cut round the mark, not the middle (8 Dec 2026)
+            c['msgs'].append([1, text, [{'name': f.get('name', ''), 'url': f.get('url', ''), 'kind': f.get('kind', 'file')} | foc(f) for f in files]] if files else [1, text])
             if files:      # pictures and files dropped into the chat: Claude is told where they are and to look at them
                 text += ('\n' if '‹context›' in text else '\n\n‹context›\n') + f"She attached {len(files)} file{'s' if len(files) != 1 else ''} with this message. Open each one with the Read tool before you answer:\n" + '\n'.join('- ' + f['path'] for f in files)
             c.pop('ask', None)
