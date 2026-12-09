@@ -548,6 +548,8 @@ def run(pk, c):
                                     reply, texts, cur = '', [], ''
                                     c.update(partial='', doing='Thinking', steps=[], started=time.time())
                         continue
+                    if t == 'user' and c.get('fam') is None:          # a step just finished (its result comes back as a 'user' event): if it made a new prototype, this chat becomes its chat now, so the prototype is never out in the world without its creature while Claude goes on writing (8 Dec 2026: before, this was only checked as the NEXT step began)
+                        claim(pk, c, before)
                     use = (ev.get('message') or {}).get('usage') if t == 'assistant' else None
                     if use:                                         # how full the conversation is, as Claude Code reports it
                         c['used'] = int(use.get('input_tokens', 0)) + int(use.get('cache_read_input_tokens', 0)) + int(use.get('cache_creation_input_tokens', 0))
