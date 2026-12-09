@@ -983,6 +983,73 @@ def _worlds():
         return ['meadow']
 
 
+# ---- Her two computers (8 Dec 2026, her ask): has the other computer's work come in? ----
+# A job outside Cozeeclaw (git-autosync) brings in what was uploaded from the other computer, but only when it can do so without combining anything:
+# with a save here that is not uploaded yet, or unsaved changes here, it skips, silently after one easy-to-miss Mac notification. The page shows a small
+# "Other computer" button while that is so (part 20), and "Bring it in" joins the two here. Nothing here ever uploads.
+SYNC = {'tip': '', 'since': 0}
+
+
+def _git(*a, timeout=20):
+    return subprocess.run(['git', '-C', ROOT, *a], capture_output=True, text=True, timeout=timeout)
+
+
+def sync_state():
+    """{'stuck': bool, 'behind': saves on GitHub not here, 'ahead': saves here not uploaded, 'dirty': unsaved changes here}. Reads only: no network."""
+    try:
+        up = _git('rev-parse', '--abbrev-ref', '@{u}')
+        if up.returncode:
+            return {'stuck': False}                               # not tied to GitHub (a copy without a remote): nothing to show
+        ahead, behind = map(int, _git('rev-list', '--left-right', '--count', 'HEAD...@{u}').stdout.split())
+        dirty = bool(_git('status', '--porcelain', '--untracked-files=no').stdout.strip())
+    except Exception:
+        return {'stuck': False}
+    tip = _git('rev-parse', '@{u}').stdout.strip() if behind else ''
+    if tip != SYNC['tip']:
+        SYNC.update(tip=tip, since=time.time())
+    # stuck = it cannot come in on its own (both sides have saves, or unsaved changes here), or it has waited longer than the 15-minute job should take
+    stuck = bool(behind) and (ahead > 0 or dirty or time.time() - SYNC['since'] > 25 * 60)
+    return {'stuck': stuck, 'behind': behind, 'ahead': ahead, 'dirty': dirty}
+
+
+def _anyone_working():
+    return any(c['id'] in RUNNING or c.get('state') == 'working' for p in PROJECTS for c in chats(p))
+
+
+def _restart_when_quiet():
+    """The helper only uses new serve.py / guard.py after a restart. Never while a chat is working (her rule): wait, then exit; launchd starts it again."""
+    def wait():
+        while _anyone_working():
+            time.sleep(5)
+        time.sleep(1.5)                                          # let the page's answer go out first
+        os._exit(0)
+    threading.Thread(target=wait, daemon=True).start()
+
+
+def sync_in():
+    """'Bring it in': fetch, then join GitHub's saves into this computer's. A merge, never a rewrite; any clash is undone at once and left for a chat."""
+    if _git('status', '--porcelain', '--untracked-files=no').stdout.strip():
+        return {'ok': False, 'why': 'unsaved'}
+    f = _git('fetch', 'origin', timeout=60)
+    if f.returncode:
+        return {'ok': False, 'why': 'offline'}
+    before = _git('rev-parse', 'HEAD').stdout.strip()
+    n = int(_git('rev-list', '--count', 'HEAD..@{u}').stdout.strip() or 0)
+    if not n:
+        return {'ok': True, 'n': 0}
+    m = _git('merge', '--no-edit', '@{u}', timeout=60)
+    if m.returncode:
+        _git('merge', '--abort')
+        return {'ok': False, 'why': 'clash'}
+    changed = _git('diff', '--name-only', before, 'HEAD').stdout.split()
+    restart = any(x in ('serve.py', 'guard.py') for x in changed)
+    if restart:
+        _restart_when_quiet()
+    SYNC.update(tip='', since=0)
+    return {'ok': True, 'n': n, 'restart': restart, 'waiting': restart and _anyone_working(),
+            'page': any(x.startswith('cozeeclaw/') for x in changed), 'app': any(x.startswith('app/') for x in changed)}
+
+
 def api(h, method, path, body):
     from urllib.parse import urlparse, parse_qs
     u = urlparse(path)
@@ -995,6 +1062,8 @@ def api(h, method, path, body):
                 json.dump(PREFS, f, indent=1)
             os.replace(PREFS_FILE + '.tmp', PREFS_FILE)
         return 200, {'default_model': PREFS['default_model'], 'models': list(MODELS)}
+    if u.path == '/api/sync':                               # is the other computer's work stuck outside? (part 20 asks every minute; POST = Bring it in)
+        return 200, sync_in() if method == 'POST' else sync_state()
     if u.path == '/api/projects':                           # the projects in settings.json, for the page's project menu (nothing personal is written into the page)
         return 200, {'projects': [{'key': p['key'], 'full': p.get('name') or p['key'], 'label': p.get('short') or p.get('name') or p['key'], 'world': p.get('world') or 'meadow',
                                    'dir': PROJECTS[p['key']], 'next': p.get('next') or [], 'greeting': p.get('greeting') or '',

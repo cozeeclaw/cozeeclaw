@@ -8,7 +8,10 @@
   const HAS_WORLD = w => !SETUP.worlds || SETUP.worlds.includes(w);      /* a copy without the ocean or the forest shows no button for them */
   document.querySelectorAll('#tod button[data-w]').forEach(b => { if (!HAS_WORLD(b.dataset.w)) b.remove(); });
   if (!Object.keys(PROJECTS).length) PROJECTS.home = { label: 'Cozeeclaw', full: 'Cozeeclaw', world: 'meadow', dir: '', next: [], greeting: '', briefing: '', families: [], chats: [] };      /* opened without the helper */
-  const q = new URLSearchParams(location.search), PK = PROJECTS[q.get('p')] ? q.get('p') : Object.keys(PROJECTS)[0], D = window.DATA = PROJECTS[PK], F = D.families;
+  /* with no project in the address (the Mac app always opens plain /cozeeclaw/), Cozeeclaw opens the project she was last in, in that project's world (her ask, 8 Dec 2026: she closed the app in her ocean project and it reopened in B-roll's meadow) */
+  const q = new URLSearchParams(location.search), LASTP = (() => { try { return localStorage.getItem('cozy-last-project') || ''; } catch (e) { return ''; } })(),
+    PK = PROJECTS[q.get('p')] ? q.get('p') : PROJECTS[LASTP] ? LASTP : Object.keys(PROJECTS)[0], D = window.DATA = PROJECTS[PK], F = D.families;
+  try { localStorage.setItem('cozy-last-project', PK); } catch (e) {}
   /* the world switch in the bar on the right: any project can be shown as the meadow, the ocean or the forest. The pick is kept per project on this computer and wins over the project's own world in settings.json (same chats, same prototypes; only the scenery changes). */
   const B0 = document.body;
   { let w = ''; try { w = localStorage.getItem('cozy-world-' + PK) || ''; } catch (e) {} if (/^(meadow|ocean|forest)$/.test(w) && HAS_WORLD(w)) D.world = w; if (!HAS_WORLD(D.world || 'meadow')) D.world = 'meadow'; const now = q.get('world') || D.world || 'meadow';

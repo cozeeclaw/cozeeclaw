@@ -10,6 +10,16 @@
    ?sideweb=1 shows links in a plain frame instead, for checking the panel in a hidden browser. */
   const SIDE = { by: {}, th: null, n: 0, sent: '', t: 0 }, sideEl = $('sidev'), sideIf = sideEl.querySelector('iframe'), SIDE_WEB = NATIVE || q.get('sideweb') === '1';
   const sideOf = th => SIDE.by[th] || (SIDE.by[th] = { tabs: [], cur: 'proto' });
+  /* each chat's tabs are kept through a page reload (her ask, 8 Dec 2026: reopening a chat sometimes showed no panel). They used to live only while the page was
+     loaded, and the page reloads more than it seems: switching worlds, bringing work in from the other computer, a helper restart, Cmd+R. Kept per project in
+     localStorage; a tab keeps its id, so the Mac app's browser view for a link (still alive after a reload) is the same page, not a fresh load. */
+  const SIDE_KEY = 'cozy-side-' + PK;
+  try { const was = JSON.parse(localStorage.getItem(SIDE_KEY) || '{}') || {};
+    for (const th in was) { const o = was[th], tabs = (o && Array.isArray(o.tabs) ? o.tabs : []).filter(t => t && /^s\d+$/.test(t.id) && (t.kind === 'file' ? t.path : t.kind === 'link' && SIDE_WEB && t.url));
+      if (!tabs.length) continue; SIDE.by[th] = { tabs, cur: o.cur || '' }; tabs.forEach(t => { SIDE.n = Math.max(SIDE.n, +t.id.slice(1)); }); } } catch (e) {}
+  function sideSave() { const out = {}; for (const th in SIDE.by) { let gone = false; try { gone = th !== 'frog' && !th.includes('|') && !chatOf(th); } catch (e) {} if (gone) continue;
+      const o = SIDE.by[th], tabs = o.tabs.filter(t => t.kind === 'file' || t.kind === 'link').map(t => ({ id: t.id, kind: t.kind, title: t.title, path: t.path, url: t.url, at: t.at })); if (tabs.length) out[th] = { tabs, cur: o.cur }; }
+    try { Object.keys(out).length ? localStorage.setItem(SIDE_KEY, JSON.stringify(out)) : localStorage.removeItem(SIDE_KEY); } catch (e) {} }
   const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
   /* a chat's shelf: the pages it made, then the links opened from it, newest first */
   function shelfOf(c) { if (!c) return []; const out = [], seen = {};
@@ -41,8 +51,9 @@
   $('cfiles').onclick = e => { e.stopPropagation(); delete sideOf(thread).ftab; filesMenu(); };
   setTimeout(renderArts, 0);
   function sideTell(msg) { const k = JSON.stringify(msg); if (!NATIVE || k === SIDE.sent) return; SIDE.sent = k; window.webkit.messageHandlers.meadow.postMessage(msg); }
-  /* where the panel sits: beside a prototype it takes the prototype's place exactly; out in the world it fills the wider side of the chat */
-  function placeSide() { if (!sideEl.classList.contains('on')) return; const s = sideEl.style, r = chat.getBoundingClientRect(), peek = sideEl.classList.contains('peek');
+  /* where the panel sits: beside a prototype it takes the prototype's place exactly; out in the world it fills the wider side of the chat
+     (measured from where the chat rests, not where it is mid-slide: a chat still sliding up from below gave a squashed panel for up to 0.4 s, 8 Dec 2026) */
+  function placeSide() { if (!sideEl.classList.contains('on')) return; const s = sideEl.style, r = { left: chat.offsetLeft, top: chat.offsetTop, right: chat.offsetLeft + chat.offsetWidth, bottom: chat.offsetTop + chat.offsetHeight }, peek = sideEl.classList.contains('peek');
     if (wb !== null) { s.top = '78px'; s.bottom = peek ? 'auto' : '18px'; s.left = (r.right + 20) + 'px'; s.right = '20px'; }
     else { const onRight = innerWidth - r.right >= r.left; s.top = Math.max(12, r.top) + 'px'; s.bottom = Math.max(12, innerHeight - r.bottom) + 'px'; s.left = (onRight ? r.right + 14 : 14) + 'px'; s.right = (onRight ? 14 : innerWidth - r.left + 14) + 'px'; }
     /* on the Prototype tab the row of tabs and the prototype read as one panel, the same as a page with its tabs (her note, 19 Nov 2026): when the two line up edge to edge, their facing corners go square and there is no gap. A narrower prototype (phone size) keeps its own rounded frame under the bar */
@@ -62,22 +73,36 @@
     sideEl.classList.toggle('peek', peek); sideEl.dataset.show = tab ? tab.kind : o.cur; $('sideout').style.display = tab && tab.kind === 'link' ? '' : 'none';
     if (peek) sideEl.style.bottom = 'auto'; const tabs = peek ? sideEl.offsetHeight + 'px' : '0px';      /* exactly the bar's own height, so the prototype starts where the bar ends */ if (document.documentElement.style.getPropertyValue('--tabs') !== tabs) { document.documentElement.style.setProperty('--tabs', tabs); if (typeof fitBp === 'function') fitBp(); }      /* the prototype makes room for the row of tabs above it */
     const src = tab && (tab.kind === 'file' ? '/f' + encodeURI(tab.path) : !NATIVE ? tab.url : '') || 'about:blank'; if (sideIf.dataset.src !== src) { sideIf.dataset.src = src; sideIf.src = src; }
-    placeSide(); }
+    placeSide(); sideSave(); }
   function sideShow() { SIDE.th = thread; sideEl.classList.add('on'); B.classList.add('siding'); sideDraw(); clearInterval(SIDE.t); SIDE.t = setInterval(sideTick, 400); }      /* the chat can still be sliding or resizing, so the panel keeps itself lined up with it while it is showing */
   function sideTick() { if (SIDE.th !== thread || !B.classList.contains('chat-on') || B.classList.contains('full') || (wb === null && sideOf(SIDE.th).cur === 'proto')) return closeSide(); placeSide(); }      /* it belongs to one chat: it goes when that chat does */
   function closeSide() { if (!sideEl.classList.contains('on')) return; clearInterval(SIDE.t); sideEl.classList.remove('on', 'peek'); B.classList.remove('siding', 'peekjoin'); document.documentElement.style.setProperty('--tabs', '0px'); if (typeof fitBp === 'function') fitBp(); sideNative(); }
   /* Esc out in the world (her ask, 19 Nov 2026): the page and its chat leave together the way a prototype and its chat do: the page sinks and fades while the chat slides down on the same curve (page.css, "leaving") */
-  function leaveSide() { if (sideEl.dataset.out) return; sideEl.dataset.out = '1'; clearInterval(SIDE.t); sideNative(); chat.style.transition = 'transform .56s cubic-bezier(.6,0,.75,-.2)';
-    sideEl.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .55 }, { transform: 'translateY(46px) scale(.94)', opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.6,0,.75,-.2)', fill: 'forwards' }).onfinish = function () { this.cancel(); delete sideEl.dataset.out; closeSide(); chat.style.transition = ''; };
-    UI.chat(false); }
+  /* out in the world the panel moves the way a prototype does (her ask, 8 Dec 2026): it grows out of its chat's plant on the prototype's curve and, on the way
+     out, shrinks back into the plant and fades at the very end, with the same timings as enter / leave in part 12. A chat with no plant on screen (Ask Claude)
+     keeps the plain sink and rise. */
+  const plantAt = th => { const r = UI.plantRect && UI.plantRect(th); return r && r.width > 2 && r.height > 2 && r.left + r.width > 0 && r.top + r.height > 0 && r.left < innerWidth && r.top < innerHeight ? r : null; };
+  function leaveSide(closed) { if (sideEl.dataset.out) return; const now = sideEl.getBoundingClientRect(), to = wb === null ? plantAt(SIDE.th) : null;
+    sideEl.dataset.out = '1'; clearInterval(SIDE.t); sideNative(); chat.style.transition = 'transform .56s cubic-bezier(.6,0,.75,-.2)';
+    const keys = to ? [{ transform: 'none', borderRadius: '26px', opacity: 1, transformOrigin: '0 0' }, { opacity: 1, offset: .9 }, { transform: flip(to, now), borderRadius: '60px', opacity: 0, transformOrigin: '0 0' }]
+      : [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .55 }, { transform: 'translateY(46px) scale(.94)', opacity: 0 }];
+    const a = sideEl.animate(keys, { duration: 560, easing: to ? 'cubic-bezier(.75,0,.8,.15)' : 'cubic-bezier(.6,0,.75,-.2)', fill: 'forwards' }), end = () => { if (!sideEl.dataset.out) return; a.cancel(); delete sideEl.dataset.out; closeSide(); chat.style.transition = ''; };
+    a.onfinish = end; setTimeout(end, 580);      /* a clock as well, like the prototype's leave: an animation can stall (a hidden window), and the panel must never stay half gone */
+    if (!closed) UI.chat(false); }
   /* reopening a chat brings back the tabs it had open (her ask, 30 Nov 2026: Esc then opening the chat again showed only the chat). The tabs were always kept per chat
      in SIDE.by while the page is loaded; now the panel comes back with them, the one she was on in front, rising in as it sank out. The Mac app's browser view
      (a link's page) waits until the rise is done, since it cannot fade. */
   function sideBack() { const o = SIDE.by[thread]; if (!o || !o.tabs.length || !B.classList.contains('chat-on') || B.classList.contains('full') || (sideEl.classList.contains('on') && SIDE.th === thread)) return;
     if (sideEl.dataset.out) return setTimeout(sideBack, 120);      /* still sinking out from the Esc a moment ago: come back once it is gone */
     SIDE.rise = 1; sideShow(); if (!sideEl.classList.contains('on')) { SIDE.rise = 0; return; }
-    sideEl.animate([{ transform: 'translateY(46px) scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => { SIDE.rise = 0; SIDE.sent = ''; sideNative(); }; }
-  UI.onChat.push(() => setTimeout(sideBack, 0));
+    const to = sideEl.getBoundingClientRect(), from = wb === null ? plantAt(thread) : null;
+    const done = () => { if (!SIDE.rise) return; SIDE.rise = 0; SIDE.sent = ''; sideNative(); }; setTimeout(done, 600);
+    (from ? sideEl.animate([{ transform: flip(from, to), borderRadius: '60px', transformOrigin: '0 0' }, { transform: 'none', borderRadius: '26px', transformOrigin: '0 0' }], { duration: 560, easing: 'cubic-bezier(.2,.85,.25,1)' })
+      : sideEl.animate([{ transform: 'translateY(46px) scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.3,1)' })).onfinish = done; }
+  /* the chat closing any way at all (Esc, its ×, a click on its plant, the tour) takes the panel with it on the same curve; before, only Esc did, and every other way
+     the panel just vanished a moment later. Opening the chat again brings it back. */
+  UI.onChat.push(() => { if (chat.classList.contains('on')) return setTimeout(sideBack, 0);
+    if (sideEl.classList.contains('on') && !sideEl.classList.contains('peek') && SIDE.th === thread && wb === null && !B.classList.contains('full') && !B.classList.contains('leaving')) leaveSide(true); });
   function sideTab(it) { const o = sideOf(thread); let tab = o.tabs.find(x => it.kind === 'file' ? x.path === it.path : x.url === it.url); if (!tab) { tab = Object.assign({ id: 's' + (++SIDE.n) }, it); o.tabs.push(tab); } o.cur = tab.id; sideShow(); return tab; }
   function openSide(v) { sideTab({ kind: 'file', title: v.title || 'A page', path: v.path }); }
   /* the dropdown under the yellow button in a chat's header */
@@ -89,7 +114,7 @@
     sideTab({ kind: 'link', title: t, url }); }
   msgs.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a || !/^https?:/.test(a.href) || !SIDE_WEB || e.metaKey) return; e.preventDefault(); openLink(a.href, a.textContent); });      /* Command-click still sends it to her browser */
   /* the Mac app says what the page turned out to be called, so the tab and the shelf carry its real name */
-  window.meadowLink = d => { for (const th in SIDE.by) { const tab = SIDE.by[th].tabs.find(x => x.id === d.id); if (!tab) continue; if (d.at) tab.at = d.at; if (d.title && d.title !== tab.title) { tab.title = d.title.slice(0, 80);
+  window.meadowLink = d => { for (const th in SIDE.by) { const tab = SIDE.by[th].tabs.find(x => x.id === d.id); if (!tab) continue; if (d.at) tab.at = d.at; if (d.title && d.title !== tab.title) { tab.title = d.title.slice(0, 80); sideSave();
         if (th === SIDE.th && sideEl.classList.contains('on')) sideDraw(); } } };
   $('stabs').onclick = e => { const x = e.target.closest('[data-x]'), b = e.target.closest('[data-t]'), o = sideOf(SIDE.th); if (!b) return;
     if (x) { const i = o.tabs.findIndex(t => t.id === x.dataset.x); if (i < 0) return; const gone = o.tabs.splice(i, 1)[0]; if (gone.kind === 'link' && NATIVE) window.webkit.messageHandlers.meadow.postMessage({ type: 'linkclose', id: gone.id }); if (o.cur === gone.id) o.cur = (o.tabs[i] || o.tabs[i - 1] || { id: wb !== null ? 'proto' : '' }).id; return sideDraw(); }
@@ -119,6 +144,6 @@
   addEventListener('pointerdown', e => { if (cfm.classList.contains('on') && !cfm.contains(e.target) && e.target.id !== 'cfiles') filesMenu(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && cfm.classList.contains('on')) { filesMenu(false); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   $('sideout').onclick = () => { const o = sideOf(SIDE.th), tab = o.tabs.find(x => x.id === o.cur); if (tab && tab.url) window.open(tab.at || tab.url, '_blank', 'noopener'); };
-  $('sidex').onclick = () => { const o = sideOf(SIDE.th); if (NATIVE) o.tabs.forEach(t => t.kind === 'link' && window.webkit.messageHandlers.meadow.postMessage({ type: 'linkclose', id: t.id })); o.tabs = []; o.cur = 'proto'; closeSide(); };      /* the panel's × closes its tabs for good, so reopening the chat does not bring them back (Esc only puts them away) */ addEventListener('resize', placeSide); new ResizeObserver(placeSide).observe(chat);
+  $('sidex').onclick = () => { const o = sideOf(SIDE.th); if (NATIVE) o.tabs.forEach(t => t.kind === 'link' && window.webkit.messageHandlers.meadow.postMessage({ type: 'linkclose', id: t.id })); o.tabs = []; o.cur = 'proto'; closeSide(); sideSave(); };      /* the panel's × closes its tabs for good, so reopening the chat does not bring them back (Esc only puts them away) */ addEventListener('resize', placeSide); new ResizeObserver(placeSide).observe(chat);
   addEventListener('pointerup', () => setTimeout(sideNative, 40), true);      /* a menu just opened or closed: the browser view steps aside or comes back at once */
   addEventListener('keydown', e => { if (e.key === 'Escape' && sideEl.classList.contains('on') && !sideEl.classList.contains('peek')) { if (wb !== null) { sideOf(SIDE.th).cur = 'proto'; sideDraw(); } else leaveSide(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);      /* Esc: back to the prototype, or out in the world the panel closes */
