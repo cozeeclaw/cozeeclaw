@@ -22,16 +22,12 @@
   const COLK = ['top', 'hor', 'glow', 'sunCol', 'fog', 'base', 'tip'];
   const mkState = p => { const s = { night: p.night, rays: p.rays || 0, tint: new THREE.Vector3(...p.tint), sun: new THREE.Vector3(...p.sun).normalize() }; COLK.forEach(k => { s[k] = new THREE.Color(p[k]); }); return s; };
   const hour = new Date().getHours(), q = new URLSearchParams(location.search);
-  let tod = TOD[q.get('t')] ? q.get('t') : (() => {
-    /* the time of day follows the real sun at the place set by lat and lon below (a city's centre; change them to yours), worked out for today's date: morning from a little before sunrise, evening from about an hour before sunset, night soon after it. In mid-November that is evening from about 3:45 pm and night from about 5:30 pm; in June, evening from about 7:20 pm. */
-    const d = new Date(), n = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5), rad = Math.PI / 180, lat = 37.77, lon = -122.42, dec = -23.44 * Math.cos(rad * 360 / 365 * (n + 10)), B = rad * 360 / 365 * (n - 81), eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
-    const ha = Math.acos(Math.max(-1, Math.min(1, (Math.cos(rad * 90.83) - Math.sin(rad * lat) * Math.sin(rad * dec)) / (Math.cos(rad * lat) * Math.cos(rad * dec))))) / rad / 15, noon = 12 - eot / 60 - lon / 15 - d.getTimezoneOffset() / 60, rise = noon - ha, set = noon + ha, h = d.getHours() + d.getMinutes() / 60;
-    return h >= rise - .6 && h < rise + 2 ? 'dawn' : h >= rise + 2 && h < set - 1.1 ? 'day' : h >= set - 1.1 && h < set + .6 ? 'dusk' : 'night'; })();
+  let tod = TOD[q.get('t')] ? q.get('t') : SKY.now();      // the real sun where the person looking is (sky.js, shared by every world)
   const cur = mkState(TOD[tod]); let goal = mkState(TOD[tod]);
   const setTod = k => { tod = k; goal = mkState(TOD[k]); document.body.classList.toggle('dusky', k === 'dusk' || k === 'night'); document.querySelectorAll('#tod button[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === k)); };
   $('tod').onclick = e => { const b = e.target.closest('button[data-t]'); if (b) setTod(b.dataset.t); }; setTod(tod);
-  /* follow the clock on this computer: sunrise 5–9, day 9–5, sunset 5–8, night after. A manual pick holds until the next change of period. */
-  const byClock = () => { const h = new Date().getHours(); return h >= 5 && h < 9 ? 'dawn' : h >= 9 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night'; }; let lastAuto = byClock();
+  /* keep following the sun by the same rule (sky.js). A manual pick holds until the next change of period. */
+  const byClock = SKY.now; let lastAuto = byClock();
   if (!q.get('t')) setInterval(() => { const k = byClock(); if (k !== lastAuto) { lastAuto = k; setTod(k); } }, 30000);
   const SU = { uTime: { value: 0 }, uNight: { value: 0 }, uRays: { value: 0 } };                                   // shared by every shader
   const shared = () => ({ uTime: SU.uTime, uNight: SU.uNight, uRays: SU.uRays, uSun: { value: cur.sun }, uSunCol: { value: cur.sunCol }, uTint: { value: cur.tint }, uFog: { value: cur.fog } });
