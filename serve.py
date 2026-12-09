@@ -100,7 +100,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def file(self, path, head):
         p = os.path.realpath(urllib.request.url2pathname(path[2:].split('?')[0].split('#')[0]))
-        if not (p == FILES_OK or p.startswith(FILES_OK + os.sep)):
+        up = os.path.realpath(UPLOADS)      # pictures and files attached in a chat live in the app's own data/uploads, which sits outside files_root once the app is not inside it (8 Dec 2026: every picture attached since the app moved to ~/Cozeeclaw showed as a broken image)
+        if not (p == FILES_OK or p.startswith(FILES_OK + os.sep) or p.startswith(up + os.sep)):
             return self.send_error(403)
         if os.path.isdir(p):
             p = os.path.join(p, 'index.html')
