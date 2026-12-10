@@ -109,13 +109,13 @@
   $('wbmark').onclick = $('dkmark').onclick = () => setMark(!B.classList.contains('marking'));
   addEventListener('keydown', e => { const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
     if (e.key === 'Escape' && B.classList.contains('inspecting')) { setInspect(false); e.stopImmediatePropagation(); }
-    else if (isKey(e, 'record') && !typing && wb !== null && NATIVE) { rec ? recStop() : recAsk(); }
+    else if (isKey(e, 'record') && !typing && wb !== null && NATIVE && !B.classList.contains('opting')) { rec ? recStop() : recAsk(); }
     else if (e.key === 'Escape' && rec) { recStop(); e.stopImmediatePropagation(); }
     else if (isKey(e, 'tokens') && !typing && wb !== null) setInspect(!B.classList.contains('inspecting'));
     else if (e.key === 'Escape' && B.classList.contains('marking')) { setMark(false); if (B.classList.contains('full')) UI.chat(false); e.stopImmediatePropagation(); }
     else if (e.key === 'Escape' && B.classList.contains('full') && chat.classList.contains('on')) { UI.chat(false); e.stopImmediatePropagation(); }
     else if ((e.metaKey || e.ctrlKey) && /^z$/i.test(e.key) && B.classList.contains('marking') && !(e.target.id === 'marktxt' && e.target.value)) { e.preventDefault(); editing = null; $('markpop').classList.remove('on'); curMarks().pop(); drawMarks(); renderMarks(); }
-    else if (isKey(e, 'comment') && !typing && wb !== null) setMark(!B.classList.contains('marking'));      /* M used to do this too; M is now the music (part 15) */
+    else if (isKey(e, 'comment') && !typing && wb !== null && !B.classList.contains('opting')) setMark(!B.classList.contains('marking'));      /* M used to do this too; M is now the music (part 15) */
     else if (isKey(e, 'chat') && !typing && wb !== null) { e.preventDefault(); UI.chat(!chat.classList.contains('on'), null, true); }
     else if (e.key === 'Escape' && e.target.id === 'chati' && wb !== null && !B.classList.contains('full')) { e.target.blur(); e.stopImmediatePropagation(); } }, true);
   addEventListener('resize', () => drawMarks());
